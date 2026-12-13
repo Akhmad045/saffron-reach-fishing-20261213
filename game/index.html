@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Saffron Reach — Chart the Estuary, Fill the Ledger</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #22303a; color: #2c2a22;
+    font-family: Georgia, 'Times New Roman', serif;
+    display: flex; justify-content: center; align-items: flex-start;
+    min-height: 100vh; padding: 4px;
+  }
+  #app { width: 1260px; max-width: 100%; }
+  header {
+    display: flex; justify-content: space-between; align-items: center;
+    background: #f3e5c3; border: 3px solid #2c2a22; border-bottom: none;
+    padding: 5px 16px 4px;
+  }
+  header h1 { font-size: 25px; letter-spacing: 3px; color: #8a3b22; }
+  header h1 .reach { color: #1f4d4a; }
+  header .tagline { font-style: italic; font-size: 15px; color: #5d5540; }
+  header .head-btns button { margin-left: 6px; }
+  button {
+    font-family: inherit; font-size: 14.5px; font-weight: bold;
+    background: #fdf6df; color: #2c2a22; border: 2px solid #2c2a22;
+    border-radius: 6px; padding: 5px 12px; cursor: pointer;
+    box-shadow: 2px 2px 0 #2c2a22;
+  }
+  button:hover:not(:disabled) { background: #f7d9a0; }
+  button:disabled { opacity: 0.45; cursor: default; box-shadow: none; }
+  button.on { background: #d95d39; color: #fff6e0; }
+  button.primary { background: #1f4d4a; color: #f3e5c3; font-size: 16px; padding: 8px 18px; }
+  main { display: flex; gap: 0; border: 3px solid #2c2a22; background: #f3e5c3; }
+  #stage { position: relative; flex: 0 0 868px; }
+  canvas#scene { display: block; width: 868px; height: 582px; }
+  #message {
+    position: absolute; left: 50%; transform: translateX(-50%); bottom: 14px;
+    background: rgba(38, 34, 24, 0.88); color: #f7e8c3;
+    font-size: 19px; font-weight: bold; letter-spacing: 0.4px;
+    padding: 8px 20px; border-radius: 8px; border: 2px solid #e8a13c;
+    white-space: nowrap; pointer-events: none;
+  }
+  #panel {
+    position: absolute; inset: 0; display: none;
+    align-items: center; justify-content: center;
+    background: rgba(28, 36, 38, 0.45);
+  }
+  #panel.open { display: flex; }
+  .panel-card {
+    background: #f8eed2; border: 3px solid #2c2a22; border-radius: 10px;
+    box-shadow: 6px 6px 0 rgba(20, 20, 16, 0.55);
+    width: 560px; max-height: 620px; overflow: auto; padding: 20px 26px;
+  }
+  .panel-card h2 { font-size: 30px; color: #8a3b22; letter-spacing: 1px; margin-bottom: 6px; }
+  .panel-sub { font-size: 15.5px; line-height: 1.45; color: #4a4433; margin-bottom: 12px; }
+  .panel-actions { display: flex; gap: 10px; justify-content: center; margin-top: 14px; }
+  .shop-row {
+    display: flex; justify-content: space-between; align-items: center;
+    border-top: 1.5px dashed #a99a72; padding: 9px 2px; font-size: 16.5px;
+  }
+  .shop-note { font-size: 13.5px; color: #6b6249; font-style: italic; }
+  .pips { color: #c94f2e; letter-spacing: 2px; }
+  .maxed { font-weight: bold; color: #1f4d4a; }
+  .alm-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 18px; }
+  .alm-row { display: flex; align-items: center; gap: 7px; font-size: 14.5px; padding: 3px 0; border-bottom: 1px dotted #c4b586; }
+  .alm-row.unseen { color: #9a8d68; }
+  .alm-dot { width: 15px; height: 15px; border-radius: 50%; border: 1.5px solid #2c2a22; flex: 0 0 15px; }
+  .alm-name { font-weight: bold; flex: 1; }
+  .alm-stars { color: #c9862e; font-size: 12px; }
+  .alm-best { font-size: 12.5px; color: #6b6249; }
+  .catch-card { text-align: center; width: 520px; }
+  .catch-kicker { letter-spacing: 3px; font-size: 13px; font-weight: bold; color: #c94f2e; }
+  .catch-stars { color: #c9862e; font-size: 21px; }
+  .catch-stars span { color: #6b6249; font-size: 14px; font-style: italic; }
+  #catch-fish { display: block; margin: 2px auto; }
+  .catch-stats { display: flex; justify-content: space-around; margin: 8px 0; }
+  .catch-stats div { display: flex; flex-direction: column; }
+  .catch-stats b { font-size: 23px; color: #1f4d4a; }
+  .catch-stats span { font-size: 12.5px; letter-spacing: 1px; color: #6b6249; text-transform: uppercase; }
+  .help-grid p { font-size: 15.5px; line-height: 1.5; margin-bottom: 9px; }
+  aside#ledger {
+    flex: 1; background: #f8eed2; border-left: 3px solid #2c2a22;
+    padding: 9px 16px; display: flex; flex-direction: column;
+  }
+  .ledger-head { display: flex; justify-content: space-between; align-items: flex-start; }
+  .ledger-day { font-size: 23px; font-weight: bold; letter-spacing: 2px; color: #8a3b22; line-height: 1.1; }
+  .ledger-sub { font-size: 14px; color: #5d5540; font-style: italic; }
+  .ledger-coins { font-size: 24px; font-weight: bold; color: #a8741a; text-align: right; line-height: 1.1; }
+  .ledger-coins span { font-size: 13px; color: #6b6249; }
+  .ledger-spot { font-size: 14px; line-height: 1.4; color: #4a4433; margin: 5px 0; border-top: 1.5px dashed #a99a72; padding-top: 8px; }
+  .contract-label { font-size: 13.5px; color: #4a4433; }
+  .contract-bar { height: 11px; border: 2px solid #2c2a22; border-radius: 6px; background: #e9dcba; overflow: hidden; margin: 3px 0 7px; }
+  .contract-bar div { height: 100%; background: linear-gradient(90deg, #e8a13c, #d95d39); }
+  .worth-row { display: flex; gap: 8px; }
+  .worth-row > div {
+    flex: 1; border: 2px solid #2c2a22; border-radius: 8px; background: #fdf6df;
+    padding: 5px 4px; text-align: center; display: flex; flex-direction: column;
+  }
+  .worth-row .worth-main { background: #1f4d4a; }
+  .worth-num { font-size: 21px; font-weight: bold; color: #8a3b22; line-height: 1.15; }
+  .worth-main .worth-num { color: #f7d9a0; }
+  .worth-lab { font-size: 11px; letter-spacing: 0.6px; text-transform: uppercase; color: #6b6249; }
+  .worth-main .worth-lab { color: #cfe0d8; }
+  .log-title { font-size: 15px; font-weight: bold; letter-spacing: 2px; color: #1f4d4a; margin: 8px 0 3px; text-transform: uppercase; }
+  .log { }
+  .biting { flex: 1; }
+  .log-row {
+    display: flex; justify-content: space-between; font-size: 15.5px;
+    padding: 3px 2px; border-bottom: 1px dotted #c4b586; line-height: 1.25;
+  }
+  .log-name { font-weight: bold; flex: 1; }
+  .log-kg { color: #6b6249; margin-right: 14px; }
+  .log-val { color: #a8741a; font-weight: bold; }
+  .log-empty { font-style: italic; color: #9a8d68; font-size: 14.5px; padding: 8px 0; }
+  .ledger-actions { display: flex; gap: 7px; margin-top: 7px; }
+  .ledger-actions button { flex: 1; padding: 8px 4px; font-size: 14px; }
+  .gear-line { text-align: center; font-size: 13px; color: #6b6249; margin-top: 5px; letter-spacing: 0.5px; }
+  .bite-row { display: flex; align-items: center; gap: 7px; font-size: 14px; padding: 2.2px 2px; border-bottom: 1px dotted #c4b586; line-height: 1.25; }
+  .bite-row .log-name { font-size: 14.5px; }
+  footer {
+    border: 3px solid #2c2a22; border-top: none; background: #f3e5c3;
+    padding: 7px 16px 8px; display: flex; gap: 18px; align-items: center;
+  }
+  #picks { flex: 1; }
+  .pick-row { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; flex-wrap: wrap; }
+  .pick-row button { padding: 3px 10px; font-size: 13.5px; }
+  .pick-row:last-child { margin-bottom: 0; }
+  .pick-lab { font-weight: bold; letter-spacing: 1.5px; font-size: 13px; color: #8a3b22; width: 44px; text-transform: uppercase; }
+  .controls-hint { font-size: 13.5px; color: #5d5540; font-style: italic; width: 322px; line-height: 1.45; }
+  .controls-hint b { color: #2c2a22; font-style: normal; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>SAFFRON <span class="reach">REACH</span></h1>
+    <div class="tagline">Chart the estuary, fill the ledger — a fishing day, priced.</div>
+    <div class="head-btns">
+      <button data-action="help">How to fish</button>
+      <button data-action="mute" id="mute-btn">Sound on</button>
+      <button data-action="restart">New game</button>
+    </div>
+  </header>
+  <main>
+    <div id="stage">
+      <canvas id="scene" width="868" height="582"></canvas>
+      <div id="message">Aim with the mouse, hold Space to charge your cast.</div>
+      <div id="panel"></div>
+    </div>
+    <aside id="ledger"></aside>
+  </main>
+  <footer>
+    <div id="picks"></div>
+    <div class="controls-hint">
+      <b>Mouse</b> aim · <b>hold Space / mouse</b> charge &amp; release to cast, strike, reel ·
+      <b>A/D</b> steer against the run · <b>1–4</b> spots · <b>S</b> shop · <b>L</b> almanac · <b>M</b> mute
+    </div>
+  </footer>
+</div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
